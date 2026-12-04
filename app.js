@@ -33,10 +33,8 @@
   const spotlightCarousel = document.getElementById('spotlightCarousel');
   const spotlightTrack = document.getElementById('spotlightTrack');
   const carouselDots = document.getElementById('carouselDots');
-  const carouselCounter = document.getElementById('carouselCounter');
   const carouselPrevBtn = document.getElementById('carouselPrevBtn');
   const carouselNextBtn = document.getElementById('carouselNextBtn');
-  const carouselProgressBar = document.getElementById('carouselProgressBar');
 
   // Modal Elements
   const modalBackdrop = document.getElementById('courseModalBackdrop');
@@ -170,29 +168,11 @@
     startCarouselAutoplay();
   }
 
-  function resetProgressBarAnimation() {
-    if (!carouselProgressBar) return;
-    carouselProgressBar.style.transition = 'none';
-    carouselProgressBar.style.width = '0%';
-    // Force reflow before starting transition
-    void carouselProgressBar.offsetWidth;
-    if (!state.carouselPaused) {
-      carouselProgressBar.style.transition = `width ${CAROUSEL_INTERVAL_MS}ms linear`;
-      carouselProgressBar.style.width = '100%';
-    }
-  }
-
   function updateCarouselUI() {
     const total = allCourses.length;
     if (!spotlightTrack || total === 0) return;
 
     spotlightTrack.style.transform = `translateX(-${state.carouselIndex * 100}%)`;
-
-    if (carouselCounter) {
-      const currentStr = String(state.carouselIndex + 1).padStart(2, '0');
-      const totalStr = String(total).padStart(2, '0');
-      carouselCounter.textContent = `${currentStr} / ${totalStr}`;
-    }
 
     if (carouselDots) {
       carouselDots.querySelectorAll('.carousel-dot').forEach((dot, idx) => {
@@ -201,8 +181,6 @@
         dot.setAttribute('aria-selected', isActive ? 'true' : 'false');
       });
     }
-
-    resetProgressBarAnimation();
   }
 
   function goToSlide(index) {
@@ -217,16 +195,11 @@
       clearInterval(carouselTimer);
       carouselTimer = null;
     }
-    if (carouselProgressBar) {
-      carouselProgressBar.style.transition = 'none';
-      carouselProgressBar.style.width = '0%';
-    }
   }
 
   function startCarouselAutoplay() {
     stopCarouselAutoplay();
     if (state.carouselPaused || allCourses.length <= 1) return;
-    resetProgressBarAnimation();
     carouselTimer = setInterval(() => {
       goToSlide(state.carouselIndex + 1);
     }, CAROUSEL_INTERVAL_MS);
