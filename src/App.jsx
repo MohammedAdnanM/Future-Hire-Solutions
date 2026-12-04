@@ -1,0 +1,80 @@
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ThemeProvider } from './context/ThemeContext'
+import { ToastProvider } from './context/ToastContext'
+import { AuthProvider, useAuth } from './context/AuthContext'
+import { CourseProvider } from './context/CourseContext'
+import ProtectedRoute from './components/common/ProtectedRoute'
+import AdminLayout from './components/layout/AdminLayout'
+import LoginPage from './pages/LoginPage'
+import DashboardPage from './pages/DashboardPage'
+import CoursesPage from './pages/CoursesPage'
+import CurriculumPage from './pages/CurriculumPage'
+import EnrollmentsPage from './pages/EnrollmentsPage'
+import AnalyticsPage from './pages/AnalyticsPage'
+import SettingsPage from './pages/SettingsPage'
+
+function RootRedirect() {
+  const { isAuthenticated } = useAuth()
+  return <Navigate to={isAuthenticated ? '/admin/dashboard' : '/login'} replace />
+}
+
+function AnimatedRoutes() {
+  const location = useLocation()
+
+  const wrapPage = (element) => (
+    <motion.div
+      key={location.pathname}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.2 }}
+    >
+      {element}
+    </motion.div>
+  )
+
+  return (
+    <AnimatePresence mode="wait">
+      <Routes location={location} key={location.pathname.startsWith('/admin') ? 'admin-shell' : location.pathname}>
+        <Route path="/" element={<RootRedirect />} />
+        <Route path="/login" element={<LoginPage />} />
+
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="dashboard" element={wrapPage(<DashboardPage />)} />
+          <Route path="courses" element={wrapPage(<CoursesPage />)} />
+          <Route path="curriculum" element={wrapPage(<CurriculumPage />)} />
+          <Route path="enrollments" element={wrapPage(<EnrollmentsPage />)} />
+          <Route path="analytics" element={wrapPage(<AnalyticsPage />)} />
+          <Route path="settings" element={wrapPage(<SettingsPage />)} />
+        </Route>
+
+        <Route path="*" element={<RootRedirect />} />
+      </Routes>
+    </AnimatePresence>
+  )
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <CourseProvider>
+            <BrowserRouter>
+              <AnimatedRoutes />
+            </BrowserRouter>
+          </CourseProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
+  )
+}
