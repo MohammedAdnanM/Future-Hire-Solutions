@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   ArrowDown,
@@ -23,18 +23,19 @@ export default function CurriculumPage() {
   const [selectedId, setSelectedId] = useState(courses[0]?.id || '')
   const activeCourse = courses.find((c) => c.id === selectedId) || courses[0]
 
-  const [modules, setModules] = useState([])
+  const [modules, setModules] = useState(() =>
+    JSON.parse(JSON.stringify(activeCourse?.modules || []))
+  )
   const [topicInputs, setTopicInputs] = useState({})
   const [deleteIdx, setDeleteIdx] = useState(null)
   const [dirty, setDirty] = useState(false)
 
-  useEffect(() => {
-    if (activeCourse) {
-      setModules(JSON.parse(JSON.stringify(activeCourse.modules || [])))
-      setDirty(false)
-      setTopicInputs({})
-    }
-  }, [activeCourse?.id])
+  const handleSelectCourse = (course) => {
+    setSelectedId(course.id)
+    setModules(JSON.parse(JSON.stringify(course.modules || [])))
+    setDirty(false)
+    setTopicInputs({})
+  }
 
   if (!activeCourse) return null
 
@@ -145,7 +146,7 @@ export default function CurriculumPage() {
               <button
                 key={c.id}
                 type="button"
-                onClick={() => setSelectedId(c.id)}
+                onClick={() => handleSelectCourse(c)}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all ${
                   active
                     ? 'bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-white'

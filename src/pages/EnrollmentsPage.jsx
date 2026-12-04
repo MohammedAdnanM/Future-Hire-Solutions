@@ -98,11 +98,10 @@ export default function EnrollmentsPage() {
     notes: '',
   })
 
-  useEffect(() => {
-    if (activeLead) {
-      setNotesDraft(activeLead.notes || '')
-    }
-  }, [activeLead?.id])
+  const openLeadDrawer = (lead) => {
+    setActiveLead(lead)
+    setNotesDraft(lead?.notes || '')
+  }
 
   useEffect(() => {
     const onEsc = (e) => {
@@ -298,7 +297,7 @@ export default function EnrollmentsPage() {
               {filteredLeads.map((lead) => (
                 <tr
                   key={lead.id}
-                  onClick={() => setActiveLead(lead)}
+                  onClick={() => openLeadDrawer(lead)}
                   className="cursor-pointer hover:bg-slate-100/70 dark:hover:bg-white/[0.03] transition-colors"
                 >
                   <td className="px-4 py-3.5 font-mono-num text-[11px] font-semibold text-indigo-500 dark:text-cyan-400">
@@ -337,7 +336,7 @@ export default function EnrollmentsPage() {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation()
-                        setActiveLead(lead)
+                        openLeadDrawer(lead)
                       }}
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-500/40"
                     >

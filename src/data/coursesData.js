@@ -17,8 +17,13 @@ export function formatINR(amount) {
 
 export function parseWeeks(durationStr) {
   if (!durationStr) return 0
-  const match = String(durationStr).match(/(\d+)/)
-  return match ? Number(match[1]) : 0
+  const str = String(durationStr).toLowerCase()
+  const match = str.match(/(\d+(?:\.\d+)?)/)
+  if (!match) return 0
+  const num = Number(match[1])
+  if (str.includes('month')) return Math.round(num * 4)
+  if (str.includes('year')) return Math.round(num * 52)
+  return Math.round(num)
 }
 
 export function normalizeCourse(raw, index = 0) {

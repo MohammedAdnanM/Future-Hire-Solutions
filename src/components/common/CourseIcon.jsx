@@ -68,7 +68,7 @@ export const CATEGORY_META = {
 }
 
 export function CourseIcon({ name, className = 'h-5 w-5' }) {
-  if (name && !ICON_MAP[name] && /[^\x00-\x7F]/.test(name)) {
+  if (name && !ICON_MAP[name] && Array.from(name).some((ch) => ch.codePointAt(0) > 127)) {
     return (
       <span
         aria-hidden="true"

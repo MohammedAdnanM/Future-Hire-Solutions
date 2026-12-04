@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -22,8 +22,6 @@ export default function CommandSearchModal({ isOpen, onClose, onSelectCourse }) 
 
   useEffect(() => {
     if (isOpen) {
-      setQuery('')
-      setActiveIndex(0)
       setTimeout(() => inputRef.current?.focus(), 40)
     }
   }, [isOpen])
@@ -86,26 +84,31 @@ export default function CommandSearchModal({ isOpen, onClose, onSelectCourse }) 
     return items.slice(0, 14)
   }, [courses, query])
 
-  useEffect(() => {
+  const handleClose = useCallback(() => {
+    setQuery('')
     setActiveIndex(0)
-  }, [query])
-
-  const handleChoose = (item) => {
-    if (!item) return
     onClose()
-    if (onSelectCourse) {
-      onSelectCourse(item.course)
-    } else {
-      navigate(`/admin/courses?preview=${encodeURIComponent(item.course.id)}`)
-    }
-  }
+  }, [onClose])
+
+  const handleChoose = useCallback(
+    (item) => {
+      if (!item) return
+      handleClose()
+      if (onSelectCourse) {
+        onSelectCourse(item.course)
+      } else {
+        navigate(`/admin/courses?preview=${encodeURIComponent(item.course.id)}`)
+      }
+    },
+    [handleClose, navigate, onSelectCourse]
+  )
 
   useEffect(() => {
     if (!isOpen) return
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault()
-        onClose()
+        handleClose()
       } else if (e.key === 'ArrowDown') {
         e.preventDefault()
         setActiveIndex((prev) => (results.length ? (prev + 1) % results.length : 0))
@@ -121,7 +124,7 @@ export default function CommandSearchModal({ isOpen, onClose, onSelectCourse }) 
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isOpen, results, activeIndex, onClose])
+  }, [isOpen, results, activeIndex, handleClose, handleChoose])
 
   return (
     <AnimatePresence>
@@ -131,7 +134,7 @@ export default function CommandSearchModal({ isOpen, onClose, onSelectCourse }) 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={handleClose}
             className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm"
           />
 
@@ -150,7 +153,10 @@ export default function CommandSearchModal({ isOpen, onClose, onSelectCourse }) 
               <input
                 ref={inputRef}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  setActiveIndex(0)
+                }}
                 placeholder="Search courses, modules, tools (Kali Linux, Splunk, Solidity, TensorFlow, Tally Prime) or roles..."
                 className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
               />

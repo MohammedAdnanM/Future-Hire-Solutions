@@ -11,9 +11,9 @@ import { SEED_LEADS } from '../data/seedLeads'
 
 const CourseContext = createContext(null)
 
-const COURSES_STORAGE_KEY = 'fhs_admin_courses_v1'
+const COURSES_STORAGE_KEY = 'fhs_admin_courses_v2'
 const LEADS_STORAGE_KEY = 'fhs_admin_leads_v1'
-const FORM_URL_STORAGE_KEY = 'fhs_admin_enroll_form_url_v1'
+const FORM_URL_STORAGE_KEY = 'fhs_admin_enroll_form_url_v2'
 
 const INITIAL_NOTIFICATIONS = [
   {

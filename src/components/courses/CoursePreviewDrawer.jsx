@@ -23,13 +23,12 @@ export default function CoursePreviewDrawer({
   onClose,
   onEdit,
 }) {
-  const [openModuleIdx, setOpenModuleIdx] = useState(0)
-  const [imgError, setImgError] = useState(false)
+  const [openModuleState, setOpenModuleState] = useState({ courseId: null, idx: 0 })
+  const [imgErrId, setImgErrId] = useState(null)
 
-  useEffect(() => {
-    setOpenModuleIdx(0)
-    setImgError(false)
-  }, [course?.id])
+  const openModuleIdx =
+    openModuleState.courseId === course?.id ? openModuleState.idx : 0
+  const imgError = imgErrId === course?.id
 
   useEffect(() => {
     if (!isOpen) return
@@ -120,7 +119,7 @@ export default function CoursePreviewDrawer({
                   <img
                     src={course.img}
                     alt={course.title}
-                    onError={() => setImgError(true)}
+                    onError={() => setImgErrId(course.id)}
                     className="h-48 w-full object-cover"
                   />
                 ) : (
@@ -278,13 +277,18 @@ export default function CoursePreviewDrawer({
                       >
                         <button
                           type="button"
-                          onClick={() => setOpenModuleIdx(isExpanded ? -1 : idx)}
+                          onClick={() =>
+                            setOpenModuleState({
+                              courseId: course.id,
+                              idx: isExpanded ? -1 : idx,
+                            })
+                          }
                           aria-expanded={isExpanded}
                           className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-100/80 dark:hover:bg-white/[0.04] transition-colors"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-500/15 font-mono-num text-xs font-bold text-indigo-600 dark:text-cyan-300">
-                              {mod.num}
+                              {String(mod.num).replace(/^module\s*/i, '').padStart(2, '0')}
                             </span>
                             <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                               {mod.title}

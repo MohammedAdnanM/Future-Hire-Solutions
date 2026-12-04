@@ -49,32 +49,39 @@ export default function CoursesPage() {
   const [viewMode, setViewMode] = useState('grid')
   const [isLoading, setIsLoading] = useState(true)
 
-  const [previewCourse, setPreviewCourse] = useState(null)
-  const [editorOpen, setEditorOpen] = useState(false)
+  const [previewCourse, setPreviewCourse] = useState(() => {
+    const previewId = searchParams.get('preview')
+    return previewId ? courses.find((c) => c.id === previewId) || null : null
+  })
+  const [editorOpen, setEditorOpen] = useState(
+    () => searchParams.get('action') === 'new'
+  )
   const [editingCourse, setEditingCourse] = useState(null)
   const [courseToDelete, setCourseToDelete] = useState(null)
   const [resetModalOpen, setResetModalOpen] = useState(false)
   const [brokenImgs, setBrokenImgs] = useState({})
 
-  // Initial shimmer load
+  // Initial shimmer load + clean URL query triggers
   useEffect(() => {
     const t = setTimeout(() => setIsLoading(false), 260)
     return () => clearTimeout(t)
   }, [])
 
-  // Handle URL triggers (?action=new or ?preview=id)
   useEffect(() => {
     const action = searchParams.get('action')
     const previewId = searchParams.get('preview')
-    if (action === 'new') {
-      setEditingCourse(null)
-      setEditorOpen(true)
+    if (!action && !previewId) return
+    const timer = setTimeout(() => {
+      if (action === 'new') {
+        setEditingCourse(null)
+        setEditorOpen(true)
+      } else if (previewId) {
+        const found = courses.find((c) => c.id === previewId)
+        if (found) setPreviewCourse(found)
+      }
       setSearchParams({}, { replace: true })
-    } else if (previewId) {
-      const found = courses.find((c) => c.id === previewId)
-      if (found) setPreviewCourse(found)
-      setSearchParams({}, { replace: true })
-    }
+    }, 0)
+    return () => clearTimeout(timer)
   }, [searchParams, courses, setSearchParams])
 
   const levels = useMemo(() => {

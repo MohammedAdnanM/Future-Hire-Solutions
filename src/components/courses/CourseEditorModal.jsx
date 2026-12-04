@@ -119,8 +119,25 @@ export default function CourseEditorModal({
   onClose,
   onSave,
 }) {
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <CourseEditorInner
+          key={initialCourse?.id || 'new-course'}
+          initialCourse={initialCourse}
+          onClose={onClose}
+          onSave={onSave}
+        />
+      )}
+    </AnimatePresence>
+  )
+}
+
+function CourseEditorInner({ initialCourse, onClose, onSave }) {
   const isEditing = Boolean(initialCourse)
-  const [form, setForm] = useState(buildDefaultCourse())
+  const [form, setForm] = useState(() =>
+    initialCourse ? JSON.parse(JSON.stringify(initialCourse)) : buildDefaultCourse()
+  )
   const [activeTab, setActiveTab] = useState('basic')
   const [error, setError] = useState('')
   const [imgPreviewErr, setImgPreviewErr] = useState(false)
@@ -128,27 +145,12 @@ export default function CourseEditorModal({
   const [topicDrafts, setTopicDrafts] = useState({})
 
   useEffect(() => {
-    if (isOpen) {
-      setForm(
-        initialCourse
-          ? JSON.parse(JSON.stringify(initialCourse))
-          : buildDefaultCourse()
-      )
-      setActiveTab('basic')
-      setError('')
-      setImgPreviewErr(false)
-      setTopicDrafts({})
-    }
-  }, [isOpen, initialCourse])
-
-  useEffect(() => {
-    if (!isOpen) return
     const onEsc = (e) => {
       if (e.key === 'Escape' && moduleToDelete === null) onClose?.()
     }
     window.addEventListener('keydown', onEsc)
     return () => window.removeEventListener('keydown', onEsc)
-  }, [isOpen, onClose, moduleToDelete])
+  }, [onClose, moduleToDelete])
 
   const updateField = (key, val) => {
     setForm((prev) => {
@@ -257,9 +259,7 @@ export default function CourseEditorModal({
 
   return (
     <>
-      <AnimatePresence>
-        {isOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -775,9 +775,7 @@ export default function CourseEditorModal({
                 </motion.button>
               </div>
             </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      </div>
 
       <ConfirmModal
         isOpen={moduleToDelete !== null}
