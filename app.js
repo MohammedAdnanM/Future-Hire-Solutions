@@ -88,8 +88,8 @@
   // - Local development: the admin Vite dev server (usually http://localhost:5173)
   // - Anywhere else: the built admin that ships alongside the landing page
   // Override the dev target by setting window.FHS_ADMIN_DEV_URL before app.js loads.
-  const ADMIN_LOGIN_BUILT = 'admin/dist/#/login';
-  const ADMIN_LOGIN_DEV = 'http://localhost:5173/#/login';
+  const ADMIN_LOGIN_BUILT = 'admin/dist/#/logout';
+  const ADMIN_LOGIN_DEV = 'http://localhost:5173/#/logout';
 
   function setupAdminLoginLinks() {
     const links = document.querySelectorAll('[data-admin-login]');

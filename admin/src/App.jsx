@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ThemeProvider } from './context/ThemeContext'
@@ -17,6 +18,24 @@ import SettingsPage from './pages/SettingsPage'
 function RootRedirect() {
   const { isAuthenticated } = useAuth()
   return <Navigate to={isAuthenticated ? '/admin/dashboard' : '/login'} replace />
+}
+
+// Always start from a clean login when arriving via the public "Admin Login" link.
+// The landing page runs on a different origin (e.g. :3000 vs :5173), so it cannot
+// clear this origin's session itself — the logout has to happen here.
+function LogoutRoute() {
+  const { logout, isAuthenticated } = useAuth()
+  const didLogout = useRef(false)
+
+  useEffect(() => {
+    if (!didLogout.current) {
+      didLogout.current = true
+      logout()
+    }
+  }, [logout])
+
+  if (isAuthenticated) return null
+  return <Navigate to="/login" replace />
 }
 
 function AnimatedRoutes() {
@@ -39,6 +58,7 @@ function AnimatedRoutes() {
       <Routes location={location} key={location.pathname.startsWith('/admin') ? 'admin-shell' : location.pathname}>
         <Route path="/" element={<RootRedirect />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/logout" element={<LogoutRoute />} />
 
         <Route
           path="/admin"
