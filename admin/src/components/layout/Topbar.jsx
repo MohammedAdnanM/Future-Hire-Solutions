@@ -20,6 +20,7 @@ const ROUTE_META = {
   '/admin/curriculum': { title: 'Curriculum Builder', crumb: '10-Module Editor' },
   '/admin/enrollments': { title: 'Enrollments & Leads', crumb: 'Pipeline' },
   '/admin/analytics': { title: 'Platform Analytics', crumb: 'Insights' },
+  '/admin/director': { title: 'Director Profile', crumb: 'Director' },
   '/admin/settings': { title: 'Settings & Repository Sync', crumb: 'Settings' },
 }
 
@@ -72,11 +73,25 @@ export default function Topbar({ onOpenMobileMenu, onOpenSearch, onQuickAddCours
           <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
             <span>Future Hire Admin</span>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-indigo-500 dark:text-cyan-400">{meta.crumb}</span>
+            <motion.span
+              key={meta.crumb}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="text-indigo-500 dark:text-cyan-400"
+            >
+              {meta.crumb}
+            </motion.span>
           </div>
-          <h1 className="truncate text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+          <motion.h1
+            key={meta.title}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="truncate text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white"
+          >
             {meta.title}
-          </h1>
+          </motion.h1>
         </div>
       </div>
 

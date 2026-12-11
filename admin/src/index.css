@@ -107,6 +107,103 @@ html:not(.dark) .glow-card:hover {
   animation: shimmer 1.6s infinite linear;
 }
 
+/* --------------------------------------------------------------------------
+   Motion & micro-interactions
+   -------------------------------------------------------------------------- */
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.5;
+  }
+  70% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+@keyframes gradient-pan {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-float {
+  animation: float-y 5.5s ease-in-out infinite;
+}
+
+/* Expanding halo around an avatar (parent must be relatively positioned) */
+.avatar-pulse-ring::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+  border: 1.5px solid rgba(99, 102, 241, 0.45);
+  pointer-events: none;
+  animation: pulse-ring 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-gradient-text {
+  background-size: 200% auto;
+  animation: gradient-pan 6s ease infinite;
+}
+
+.rise-in {
+  animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hover-lift {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .avatar-pulse-ring::before,
+  .animate-gradient-text,
+  .rise-in {
+    animation: none !important;
+  }
+
+  .hover-lift,
+  .glow-card {
+    transition: none !important;
+  }
+}
+
 /* Custom sleek scrollbars */
 ::-webkit-scrollbar {
   width: 7px;

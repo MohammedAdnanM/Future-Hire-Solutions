@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import { ThemeProvider } from './context/ThemeContext'
 import { ToastProvider } from './context/ToastContext'
 import { AuthProvider, useAuth } from './context/AuthContext'
@@ -14,6 +14,7 @@ import CurriculumPage from './pages/CurriculumPage'
 import EnrollmentsPage from './pages/EnrollmentsPage'
 import AnalyticsPage from './pages/AnalyticsPage'
 import SettingsPage from './pages/SettingsPage'
+import DirectorPage from './pages/DirectorPage'
 
 function RootRedirect() {
   const { isAuthenticated } = useAuth()
@@ -41,17 +42,9 @@ function LogoutRoute() {
 function AnimatedRoutes() {
   const location = useLocation()
 
-  const wrapPage = (element) => (
-    <motion.div
-      key={location.pathname}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.2 }}
-    >
-      {element}
-    </motion.div>
-  )
+  // Content transitions are handled once, inside AdminLayout, so the page
+  // crossfade does not stack with a second animation on the page itself.
+  const wrapPage = (element) => element
 
   return (
     <AnimatePresence mode="wait">
@@ -74,6 +67,7 @@ function AnimatedRoutes() {
           <Route path="curriculum" element={wrapPage(<CurriculumPage />)} />
           <Route path="enrollments" element={wrapPage(<EnrollmentsPage />)} />
           <Route path="analytics" element={wrapPage(<AnalyticsPage />)} />
+          <Route path="director" element={wrapPage(<DirectorPage />)} />
           <Route path="settings" element={wrapPage(<SettingsPage />)} />
         </Route>
 

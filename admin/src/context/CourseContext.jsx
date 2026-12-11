@@ -7,7 +7,7 @@ import {
   parseCoursesDataJsText,
   parsePriceNumber,
 } from '../data/coursesData'
-import { SEED_LEADS } from '../data/seedLeads'
+import { SEED_LEADS, normalizeLead, generateLeadId, findDuplicateLead } from '../data/seedLeads'
 
 const CourseContext = createContext(null)
 
@@ -63,12 +63,12 @@ export function CourseProvider({ children }) {
       const saved = localStorage.getItem(LEADS_STORAGE_KEY)
       if (saved) {
         const parsed = JSON.parse(saved)
-        if (Array.isArray(parsed)) return parsed
+        if (Array.isArray(parsed)) return parsed.map((lead, i) => normalizeLead(lead, i))
       }
     } catch {
       // fallback
     }
-    return SEED_LEADS
+    return SEED_LEADS.map((lead, i) => normalizeLead(lead, i))
   })
 
   const [googleEnrollFormUrl, setGoogleEnrollFormUrl] = useState(() => {
@@ -134,28 +134,74 @@ export function CourseProvider({ children }) {
   }
 
   // Lead CRUD
-  const updateLeadStatus = (leadId, status) => {
+  const updateLead = (leadId, patch) => {
     setLeads((prev) =>
-      prev.map((lead) => (lead.id === leadId ? { ...lead, status } : lead))
+      prev.map((lead) =>
+        lead.id === leadId ? normalizeLead({ ...lead, ...patch }) : lead
+      )
     )
+  }
+
+  const updateLeadStatus = (leadId, status) => {
+    updateLead(leadId, { status })
   }
 
   const updateLeadNotes = (leadId, notes) => {
-    setLeads((prev) =>
-      prev.map((lead) => (lead.id === leadId ? { ...lead, notes } : lead))
-    )
+    updateLead(leadId, { notes })
+  }
+
+  const assignLead = (leadId, counselor) => {
+    updateLead(leadId, { counselor })
+  }
+
+  const setLeadFollowUp = (leadId, followUpDate) => {
+    updateLead(leadId, { followUpDate })
   }
 
   const addLead = (newLead) => {
-    const leadObj = {
-      id: `FHS-2026-${100 + leads.length + 1}`,
+    const leadObj = normalizeLead({
       createdAt: new Date().toISOString(),
       status: 'New',
       counselor: 'Unassigned',
+      followUpDate: '',
       ...newLead,
-    }
+      id: generateLeadId(leads),
+    })
     setLeads((prev) => [leadObj, ...prev])
     return leadObj
+  }
+
+  /**
+   * Bulk import leads, skipping rows that duplicate an existing email/phone.
+   * Returns { added, skipped } where skipped items include a reason.
+   */
+  const importLeads = (rawLeads = []) => {
+    const added = []
+    const skipped = []
+    const seen = [...leads]
+
+    rawLeads.forEach((raw, index) => {
+      const candidate = normalizeLead(raw, index)
+      const duplicate = findDuplicateLead(seen, candidate)
+
+      if (duplicate) {
+        skipped.push({
+          lead: candidate,
+          reason: `Duplicate of ${duplicate.id} (${duplicate.name})`,
+        })
+        return
+      }
+
+      const withId = normalizeLead({ ...candidate, id: generateLeadId(seen) })
+      seen.unshift(withId)
+      added.push(withId)
+    })
+
+    if (added.length > 0) {
+      setLeads((prev) => [...added, ...prev])
+    }
+
+    return { added, skipped }
   }
 
   // Sync / Export / Import / Reset
@@ -260,9 +306,13 @@ export function CourseProvider({ children }) {
         addCourse,
         updateCourse,
         deleteCourse,
+        updateLead,
         updateLeadStatus,
         updateLeadNotes,
+        assignLead,
+        setLeadFollowUp,
         addLead,
+        importLeads,
         buildExportScript,
         downloadCoursesDataJs,
         importCoursesDataJs,

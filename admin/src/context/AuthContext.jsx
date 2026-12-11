@@ -6,19 +6,32 @@ const AUTH_SESSION_KEY = 'fhs_admin_session'
 const AUTH_CREDS_KEY = 'fhs_admin_credentials'
 const AUTH_PREFS_KEY = 'fhs_admin_security_prefs'
 
+// Only uploaded photos (data URLs) are persisted. An empty value means
+// "use the bundled default avatar", which avoids storing a hashed build path.
+function normalizeAvatarUrl(value) {
+  return typeof value === 'string' && value.startsWith('data:image/') ? value : ''
+}
+
 const DEFAULT_ADMIN = {
   email: 'admin@futurehiresolution.com',
   password: 'Admin@123',
   name: 'Vikram Sethi',
   role: 'Director of Academics',
   avatarInitials: 'VS',
+  avatarUrl: '',
 }
 
 export function AuthProvider({ children }) {
   const [adminCreds, setAdminCreds] = useState(() => {
     try {
       const saved = localStorage.getItem(AUTH_CREDS_KEY)
-      return saved ? { ...DEFAULT_ADMIN, ...JSON.parse(saved) } : DEFAULT_ADMIN
+      if (!saved) return DEFAULT_ADMIN
+      const parsed = JSON.parse(saved)
+      return {
+        ...DEFAULT_ADMIN,
+        ...parsed,
+        avatarUrl: normalizeAvatarUrl(parsed.avatarUrl),
+      }
     } catch {
       return DEFAULT_ADMIN
     }
@@ -38,9 +51,15 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
       const local = localStorage.getItem(AUTH_SESSION_KEY)
-      if (local) return JSON.parse(local)
+      if (local) {
+        const parsed = JSON.parse(local)
+        return { ...parsed, avatarUrl: normalizeAvatarUrl(parsed.avatarUrl) }
+      }
       const sess = sessionStorage.getItem(AUTH_SESSION_KEY)
-      if (sess) return JSON.parse(sess)
+      if (sess) {
+        const parsed = JSON.parse(sess)
+        return { ...parsed, avatarUrl: normalizeAvatarUrl(parsed.avatarUrl) }
+      }
       return null
     } catch {
       return null
@@ -79,6 +98,7 @@ export function AuthProvider({ children }) {
       name: adminCreds.name,
       role: adminCreds.role,
       avatarInitials: adminCreds.avatarInitials,
+      avatarUrl: adminCreds.avatarUrl || '',
       loginAt: new Date().toISOString(),
     }
 
@@ -107,15 +127,38 @@ export function AuthProvider({ children }) {
     }
   }
 
-  const updateProfile = ({ name, role }) => {
-    const initials = name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((s) => s[0].toUpperCase())
-      .join('') || 'FH'
-    setAdminCreds((prev) => ({ ...prev, name, role, avatarInitials: initials }))
-    setUser((prev) => (prev ? { ...prev, name, role, avatarInitials: initials } : prev))
+  const updateProfile = ({ name, role, avatarUrl }) => {
+    const nextName = name ?? adminCreds.name
+    const nextRole = role ?? adminCreds.role
+    const initials =
+      nextName
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((s) => s[0].toUpperCase())
+        .join('') || 'FH'
+
+    const updates = {
+      name: nextName,
+      role: nextRole,
+      avatarInitials: initials,
+    }
+    if (avatarUrl !== undefined) updates.avatarUrl = avatarUrl
+
+    setAdminCreds((prev) => ({ ...prev, ...updates }))
+
+    if (!user) return
+    const nextUser = { ...user, ...updates }
+    setUser(nextUser)
+    try {
+      if (localStorage.getItem(AUTH_SESSION_KEY)) {
+        localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(nextUser))
+      } else if (sessionStorage.getItem(AUTH_SESSION_KEY)) {
+        sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(nextUser))
+      }
+    } catch {
+      // ignore
+    }
   }
 
   const changePassword = ({ currentPassword, newPassword }) => {

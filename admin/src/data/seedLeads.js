@@ -5,6 +5,293 @@ export const LEAD_STATUSES = [
   'Closed',
 ]
 
+export const COUNSELORS = [
+  'Unassigned',
+  'Priya Nair',
+  'Rohan Verma',
+  'Ananya Sen',
+]
+
+export const LEAD_SOURCES = [
+  'Google Form',
+  'Website Callback',
+  'Referral',
+  'LinkedIn Ads',
+  'Meta Lead Ad',
+  'Instagram',
+  'Walk-in',
+  'CSV Import',
+  'Manual',
+]
+
+const pad2 = (n) => String(n).padStart(2, '0')
+
+/** YYYY-MM-DD for a local date offset by `days`. */
+export function isoDayOffset(days = 0) {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+}
+
+/** Accept ISO, DD/MM/YYYY, or any Date-parseable value and return YYYY-MM-DD. */
+export function normalizeDateInput(value) {
+  const raw = String(value || '').trim()
+  if (!raw) return ''
+
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(raw)
+  if (iso) return `${iso[1]}-${pad2(iso[2])}-${pad2(iso[3])}`
+
+  const dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(raw)
+  if (dmy) return `${dmy[3]}-${pad2(dmy[2])}-${pad2(dmy[1])}`
+
+  const parsed = new Date(raw)
+  if (Number.isNaN(parsed.getTime())) return ''
+  return `${parsed.getFullYear()}-${pad2(parsed.getMonth() + 1)}-${pad2(parsed.getDate())}`
+}
+
+/**
+ * Follow-up state used by badges, filters, and reminders.
+ * Returns { state: 'none' | 'overdue' | 'today' | 'upcoming' | 'done', days, label }.
+ */
+export function getFollowUpMeta(followUpDate, status = '') {
+  if (!followUpDate) {
+    return { state: 'none', days: null, label: 'Not scheduled' }
+  }
+
+  const target = new Date(`${followUpDate}T00:00:00`)
+  if (Number.isNaN(target.getTime())) {
+    return { state: 'none', days: null, label: 'Not scheduled' }
+  }
+
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const days = Math.round((target.getTime() - today.getTime()) / 86400000)
+  const settled = status === 'Enrolled' || status === 'Closed'
+
+  if (settled) {
+    return { state: 'done', days, label: 'Completed' }
+  }
+  if (days < 0) {
+    return { state: 'overdue', days, label: `${Math.abs(days)}d overdue` }
+  }
+  if (days === 0) return { state: 'today', days, label: 'Due today' }
+  if (days === 1) return { state: 'upcoming', days, label: 'Due tomorrow' }
+  return { state: 'upcoming', days, label: `In ${days}d` }
+}
+
+/** Unique lead id that never collides with the existing list. */
+export function generateLeadId(leads = []) {
+  const year = new Date().getFullYear()
+  let max = 100
+  leads.forEach((lead) => {
+    const match = /^FHS-(\d{4})-(\d+)$/.exec(String(lead?.id || ''))
+    if (match && Number(match[1]) === year) {
+      max = Math.max(max, Number(match[2]))
+    }
+  })
+
+  const used = new Set(leads.map((lead) => String(lead?.id || '')))
+  let next = max + 1
+  while (used.has(`FHS-${year}-${next}`)) next += 1
+  return `FHS-${year}-${next}`
+}
+
+function leadDedupeKeys(lead = {}) {
+  const keys = []
+  const email = String(lead.email || '').trim().toLowerCase()
+  if (email) keys.push(`email:${email}`)
+
+  const digits = String(lead.phone || '').replace(/\D/g, '')
+  if (digits.length >= 10) keys.push(`phone:${digits.slice(-10)}`)
+  return keys
+}
+
+/** Find an existing lead that shares an email or the last 10 phone digits. */
+export function findDuplicateLead(leads = [], candidate = {}) {
+  const keys = new Set(leadDedupeKeys(candidate))
+  if (keys.size === 0) return null
+
+  return leads.find((lead) => leadDedupeKeys(lead).some((key) => keys.has(key))) || null
+}
+
+export function normalizeLead(raw = {}, index = 0) {
+  const status =
+    LEAD_STATUSES.find(
+      (s) => s.toLowerCase() === String(raw?.status || '').trim().toLowerCase()
+    ) || 'New'
+
+  let createdAt = new Date().toISOString()
+  if (raw?.createdAt) {
+    const rawDate = String(raw.createdAt).trim()
+    if (/^\d{1,2}[/-]\d{1,2}[/-]\d{4}$/.test(rawDate)) {
+      const normalizedDate = normalizeDateInput(rawDate)
+      createdAt = new Date(`${normalizedDate}T09:00:00`).toISOString()
+    } else if (!Number.isNaN(new Date(rawDate).getTime())) {
+      createdAt = rawDate
+    } else {
+      const normalizedDate = normalizeDateInput(rawDate)
+      if (normalizedDate) {
+        createdAt = new Date(`${normalizedDate}T09:00:00`).toISOString()
+      }
+    }
+  }
+
+  const counselor = COUNSELORS.includes(raw?.counselor)
+    ? raw.counselor
+    : 'Unassigned'
+
+  return {
+    id: String(raw.id || `FHS-2026-${101 + index}`),
+    name: String(raw.name || 'Unnamed Lead'),
+    email: String(raw.email || ''),
+    phone: String(raw.phone || ''),
+    city: String(raw.city || ''),
+    courseId: String(raw.courseId || ''),
+    courseName: String(raw.courseName || ''),
+    status,
+    source: String(raw.source || 'Manual'),
+    createdAt,
+    counselor,
+    followUpDate: normalizeDateInput(raw?.followUpDate),
+    notes: String(raw.notes || ''),
+  }
+}
+
+/* ------------------------------- CSV import ------------------------------- */
+
+function splitCsvRows(text) {
+  const source = String(text || '').replace(/^\uFEFF/, '')
+  const rows = []
+  let row = []
+  let field = ''
+  let inQuotes = false
+
+  for (let i = 0; i < source.length; i += 1) {
+    const ch = source[i]
+
+    if (inQuotes) {
+      if (ch === '"') {
+        if (source[i + 1] === '"') {
+          field += '"'
+          i += 1
+        } else {
+          inQuotes = false
+        }
+      } else {
+        field += ch
+      }
+      continue
+    }
+
+    if (ch === '"') {
+      inQuotes = true
+    } else if (ch === ',') {
+      row.push(field)
+      field = ''
+    } else if (ch === '\n') {
+      row.push(field)
+      rows.push(row)
+      row = []
+      field = ''
+    } else if (ch !== '\r') {
+      field += ch
+    }
+  }
+
+  if (field.length > 0 || row.length > 0) {
+    row.push(field)
+    rows.push(row)
+  }
+
+  return rows.filter((cells) => cells.some((cell) => String(cell).trim() !== ''))
+}
+
+const HEADER_ALIASES = {
+  id: ['id', 'leadid', 'inquiryid'],
+  name: ['name', 'student', 'studentname', 'fullname', 'leadname'],
+  email: ['email', 'emailaddress', 'mail'],
+  phone: ['phone', 'mobile', 'phonenumber', 'mobilenumber', 'contact', 'contactnumber'],
+  city: ['city', 'location'],
+  courseId: ['courseid', 'formvalue'],
+  courseName: ['course', 'coursename', 'program', 'programname'],
+  status: ['status', 'pipelinestatus', 'stage'],
+  source: ['source', 'leadsource', 'channel'],
+  counselor: ['counselor', 'counsellor', 'owner', 'assignedto', 'advisor'],
+  followUpDate: ['followupdate', 'followup', 'followupat', 'nextaction', 'nextfollowup', 'duedate'],
+  createdAt: ['createdat', 'created', 'date', 'inquirydate', 'timestamp'],
+  notes: ['notes', 'note', 'remarks', 'comments', 'message'],
+}
+
+/**
+ * Parse a leads CSV. Requires a header row containing at least Name or Email.
+ * Returns { leads, errors } where errors explain skipped rows.
+ */
+export function parseLeadsCsv(text) {
+  const rows = splitCsvRows(text)
+  if (rows.length === 0) {
+    return { leads: [], errors: ['The CSV file is empty.'] }
+  }
+
+  const headerKeys = rows[0].map((cell) =>
+    String(cell)
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+  )
+
+  const columnIndex = {}
+  Object.entries(HEADER_ALIASES).forEach(([field, aliases]) => {
+    const idx = headerKeys.findIndex((key) => aliases.includes(key))
+    if (idx !== -1) columnIndex[field] = idx
+  })
+
+  if (columnIndex.name === undefined && columnIndex.email === undefined) {
+    return {
+      leads: [],
+      errors: ['CSV needs a "Name" or "Email" column header. Download the template to see the expected format.'],
+    }
+  }
+
+  const errors = []
+  const leads = []
+
+  rows.slice(1).forEach((cells, index) => {
+    const rowNumber = index + 2
+    const get = (field) => {
+      const idx = columnIndex[field]
+      return idx === undefined ? '' : String(cells[idx] ?? '').trim()
+    }
+
+    const name = get('name')
+    const email = get('email')
+    if (!name && !email) {
+      errors.push(`Row ${rowNumber}: skipped — missing both name and email.`)
+      return
+    }
+
+    leads.push({
+      name: name || email.split('@')[0],
+      email,
+      phone: get('phone'),
+      city: get('city'),
+      courseId: get('courseId'),
+      courseName: get('courseName'),
+      status: get('status'),
+      source: get('source') || 'CSV Import',
+      counselor: get('counselor'),
+      followUpDate: normalizeDateInput(get('followUpDate')),
+      createdAt: get('createdAt'),
+      notes: get('notes'),
+    })
+  })
+
+  return { leads, errors }
+}
+
+export const LEADS_CSV_TEMPLATE = [
+  'Name,Email,Phone,City,Course,Status,Source,Counselor,FollowUpDate,CreatedAt,Notes',
+  'Aditi Rao,aditi.rao@example.com,+91 98765 43210,Hyderabad,Data Science & Applied AI,Counseling Scheduled,Google Form,Priya Nair,2026-12-15,2026-12-10,Requested weekend batch details',
+].join('\n')
+
 export const SEED_LEADS = [
   {
     id: 'FHS-2026-101',
@@ -32,6 +319,7 @@ export const SEED_LEADS = [
     source: 'Website Callback',
     createdAt: '2026-12-03T16:45:00Z',
     counselor: 'Rohan Verma',
+    followUpDate: isoDayOffset(-1),
     notes: '2 years experience in QA automation. Interested in Applied AI & TensorFlow track with 10-month EMI plan.',
   },
   {
@@ -46,6 +334,7 @@ export const SEED_LEADS = [
     source: 'Google Form',
     createdAt: '2026-12-04T04:10:00Z',
     counselor: 'Unassigned',
+    followUpDate: isoDayOffset(0),
     notes: 'SQL & Python backend engineer seeking Spark + Kafka + Snowflake architecture skills.',
   },
   {
@@ -88,6 +377,7 @@ export const SEED_LEADS = [
     source: 'Meta Lead Ad',
     createdAt: '2026-12-03T18:00:00Z',
     counselor: 'Ananya Sen',
+    followUpDate: isoDayOffset(3),
     notes: 'Running a D2C boutique brand; wants hands-on Meta Ads, GA4 attribution, and SEO automation.',
   },
   {
@@ -116,6 +406,7 @@ export const SEED_LEADS = [
     source: 'Website Callback',
     createdAt: '2026-12-04T05:25:00Z',
     counselor: 'Unassigned',
+    followUpDate: isoDayOffset(-2),
     notes: 'MBA HR student wanting practical Keka/Zoho People payroll & Boolean sourcing training.',
   },
   {
@@ -130,6 +421,7 @@ export const SEED_LEADS = [
     source: 'Google Form',
     createdAt: '2026-12-02T15:50:00Z',
     counselor: 'Rohan Verma',
+    followUpDate: isoDayOffset(0),
     notes: 'JavaScript developer interested in Solidity smart contract auditing and DeFi protocols.',
   },
   {
@@ -158,6 +450,7 @@ export const SEED_LEADS = [
     source: 'Google Form',
     createdAt: '2026-12-04T06:00:00Z',
     counselor: 'Unassigned',
+    followUpDate: isoDayOffset(1),
     notes: 'Network admin looking for Kali Linux, Burp Suite, and Splunk SOC certifications.',
   },
   {

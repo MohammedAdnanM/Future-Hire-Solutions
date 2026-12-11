@@ -16,6 +16,7 @@ import {
 import { useAuth } from '../../context/AuthContext'
 import { useCourses } from '../../context/CourseContext'
 import { useToast } from '../../context/ToastContext'
+import defaultAvatar from '../../assets/director-avatar.svg'
 
 export default function Sidebar({
   collapsed,
@@ -178,23 +179,47 @@ export default function Sidebar({
       {/* Bottom Profile Card */}
       <div className="p-3 border-t border-slate-200 dark:border-white/[0.07]">
         <div
-          className={`flex items-center gap-3 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06] p-2.5 ${
+          className={`flex items-center gap-2 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06] p-2.5 transition-all duration-300 hover:border-indigo-500/30 hover:shadow-lg hover:shadow-indigo-500/10 ${
             collapsed && !isMobile ? 'justify-center' : ''
           }`}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-500 text-xs font-bold text-white shadow">
-            {user?.avatarInitials || 'FH'}
-          </div>
-          {(!collapsed || isMobile) && (
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-                {user?.name || 'Admin'}
-              </p>
-              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                {user?.role || 'Administrator'}
-              </p>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen(false)
+              navigate('/admin/director')
+            }}
+            title="View director profile"
+            aria-label="View director profile"
+            className={`group flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
+              collapsed && !isMobile ? 'justify-center' : ''
+            }`}
+          >
+            <span className="relative shrink-0">
+              <img
+                src={user?.avatarUrl || defaultAvatar}
+                alt={`${user?.name || 'Admin'} profile`}
+                className="h-9 w-9 rounded-lg object-cover shadow ring-1 ring-white/20 transition-transform duration-300 group-hover:scale-105"
+              />
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full border-2 border-slate-100 bg-emerald-500 dark:border-slate-900" />
+              </span>
+            </span>
+            {(!collapsed || isMobile) && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                  {user?.name || 'Admin'}
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {user?.role || 'Administrator'}
+                </p>
+              </div>
+            )}
+            {(!collapsed || isMobile) && (
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
+            )}
+          </button>
           {(!collapsed || isMobile) && (
             <button
               type="button"
