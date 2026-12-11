@@ -219,7 +219,7 @@ export default function LoginPage() {
               & enrollment pipelines.
             </h2>
             <p className="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed">
-              Manage live 10-module syllabi, alumni ratings, INR tuition & EMI tiers, and export synchronized{' '}
+              Manage live 10-module syllabi, alumni ratings, and export synchronized{' '}
               <code className="font-mono-num text-cyan-300 bg-white/10 px-1.5 py-0.5 rounded">
                 courses-data.js
               </code>{' '}
@@ -296,14 +296,6 @@ export default function LoginPage() {
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0">
-                      <p className="text-base font-bold font-mono-num text-cyan-300">
-                        {flagshipCourses[activeCardIdx].price}
-                      </p>
-                      <p className="text-[11px] font-mono-num text-slate-400">
-                        EMI {flagshipCourses[activeCardIdx].emi}
-                      </p>
-                    </div>
                   </div>
 
                   <p className="mt-3 line-clamp-2 text-xs text-slate-300 leading-relaxed">
@@ -323,8 +315,7 @@ export default function LoginPage() {
                     </div>
                     <span className="inline-flex items-center gap-1 text-xs font-mono-num text-amber-300">
                       <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                      {flagshipCourses[activeCardIdx].rating} •{' '}
-                      {flagshipCourses[activeCardIdx].modules.length} Modules
+                      {flagshipCourses[activeCardIdx].rating}
                     </span>
                   </div>
                 </motion.div>

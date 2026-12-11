@@ -84,6 +84,34 @@
     }
   }
 
+  // Point the "Admin Login" links at the right target:
+  // - Local development: the admin Vite dev server (usually http://localhost:5173)
+  // - Anywhere else: the built admin that ships alongside the landing page
+  // Override the dev target by setting window.FHS_ADMIN_DEV_URL before app.js loads.
+  const ADMIN_LOGIN_BUILT = 'admin/dist/#/login';
+  const ADMIN_LOGIN_DEV = 'http://localhost:5173/#/login';
+
+  function setupAdminLoginLinks() {
+    const links = document.querySelectorAll('[data-admin-login]');
+    if (links.length === 0) return;
+
+    const { protocol, hostname } = window.location;
+    const isLocalHost =
+      protocol === 'file:' ||
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname === '[::1]' ||
+      hostname === '::1';
+
+    const target = isLocalHost
+      ? window.FHS_ADMIN_DEV_URL || ADMIN_LOGIN_DEV
+      : ADMIN_LOGIN_BUILT;
+
+    links.forEach((link) => {
+      link.href = target;
+    });
+  }
+
   // Populate Hero Stats & Filter Counts Dynamically from COURSES_DATA
   function initCountsAndStats() {
     const totalPrograms = allCourses.length;
@@ -647,6 +675,7 @@
   }
 
   // Initialize Page
+  setupAdminLoginLinks();
   initCountsAndStats();
   renderSpotlightCarousel();
   renderCoursesGrid();

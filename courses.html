@@ -37,7 +37,7 @@
       </nav>
 
       <div class="header-actions">
-        <a href="admin/dist/index.html#/login" class="btn btn-ghost-light btn-sm" id="headerAdminLoginBtn">
+        <a href="admin/dist/#/login" class="btn btn-ghost-light btn-sm" id="headerAdminLoginBtn" data-admin-login>
           Admin Login
         </a>
         <button type="button" class="btn btn-primary btn-sm" id="headerEnrollBtn">
@@ -63,7 +63,7 @@
       <a href="#compare">Compare Programs</a>
       <a href="#outcomes">Learning Format</a>
       <a href="#faq">FAQ</a>
-      <a href="admin/dist/index.html#/login" class="btn btn-ghost-light">Admin Login</a>
+      <a href="admin/dist/#/login" class="btn btn-ghost-light" data-admin-login>Admin Login</a>
       <button type="button" class="btn btn-primary" id="mobileEnrollBtn">Enroll Now</button>
     </div>
   </header>
@@ -509,8 +509,18 @@
       window.scrollTo(0, Math.max(0, top));
       root.style.scrollBehavior = previous;
     })();
+
+    // Require a fresh admin login whenever the user returns to the courses landing page.
+    (function () {
+      try {
+        localStorage.removeItem('fhs_admin_session');
+        sessionStorage.removeItem('fhs_admin_session');
+      } catch (e) {
+        // ignore storage access errors
+      }
+    })();
   </script>
   <script src="courses-data.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

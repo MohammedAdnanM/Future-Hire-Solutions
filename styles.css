@@ -1630,6 +1630,7 @@ select {
 
 @media (max-width: 768px) {
   .main-nav,
+  #headerAdminLoginBtn,
   #headerEnrollBtn {
     display: none;
   }
